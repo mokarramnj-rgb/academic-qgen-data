@@ -78,6 +78,8 @@ The generator is deterministic (seeded RNG), so a rerun produces the same bank.
 - **Quality pass on MCQs:** pair-match MCQ generator updated to filter out distractor-answer containment (where option contains answer or vice versa) and identity matches (answer equal to left item). `bws` and `eng` containment issues reduced from 6 and 4 to 0.
 - **GitHub Sync:** Force-pushed updated Class 3 bank (17,517 questions) to `mokarramnj-rgb/academic-qgen-data:main`, deleting/overwriting the old 2,636-question bank. Repo README and local docs updated.
 
+- **Classes 4–10 banks (2026-12-27):** generated `classes/class-4.json` … `class-10.json` (84,760 questions) with `question-app/gen_4_10.py` + `expand_4_10.py` (template expansion to Class-3 scale; NCTB PDFs for 4–9 are scanned, no OCR available, same curated-facts pattern as Class 3). Class 8 keeps the original 3,001-question Science bank plus expanded other subjects.
+
 ## 6. Pending work
 
 1. **Quality pass on remaining subjects.** Distractors for pair-match MCQs now exclude containment/identity matches. A general human review of distractor plausibility across the other 7 subjects would be useful.
