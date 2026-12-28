@@ -806,7 +806,7 @@ function renderPaper(){
  $('paper').innerHTML=html;$('paperScreen').innerHTML=html;}
 $('start').onclick=()=>startExam(false);$('paperBtn').onclick=()=>startExam(true);
 window.addEventListener('load',()=>{gInit()});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=3').catch(()=>{})}
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b)b.style.display=''});
 function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;const b=$('installBtn');if(b)b.style.display='none'}).catch(()=>{})}
