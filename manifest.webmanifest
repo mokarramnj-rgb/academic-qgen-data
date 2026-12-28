@@ -1,0 +1,17 @@
+{
+  "name": "অভীক্ষা — NCTB প্রশ্ন ব্যাংক",
+  "short_name": "অভীক্ষা",
+  "description": "NCTB পাঠ্যবইভিত্তিক প্রশ্নব্যাংক থেকে অনলাইন পরীক্ষা ও প্রিন্ট-রেডি প্রশ্নপত্র তৈরি করুন।",
+  "lang": "bn",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf7ef",
+  "theme_color": "#0b6b3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
