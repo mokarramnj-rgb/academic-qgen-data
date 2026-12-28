@@ -301,7 +301,9 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
  <label>সেভের নাম</label><input type="text" id="saveName" placeholder="যেমন: গণিত মডেল টেস্ট ১">
  <div class="row2"><button onclick="saveCurrent(true)">💾 এই প্রশ্নগুলো সেভ করুন</button></div>
  <div class="row2"><button class="sec" onclick="saveSettingsOnly()">⚙️ শুধু সেটিংস সেভ করুন</button><button class="sec" onclick="closeSaves()">বন্ধ করুন</button></div>
- <label style="margin-top:20px">আমার প্রশ্নের তালিকা</label>
+ <label style="margin-top:20px">খুঁজুন</label>
+ <input type="text" id="saveSearch" placeholder="নাম, শ্রেণি বা বিষয় লিখুন…" oninput="renderSaves()">
+ <label style="margin-top:14px">আমার প্রশ্নের তালিকা</label>
  <div id="saveList"><span class="muted">লোড হচ্ছে…</span></div>
 </div></div>
 <div id="toast" role="alert"></div>
@@ -515,15 +517,27 @@ function saveSettingsOnly(){
  const a=getSaves();a.unshift({id:Date.now(),name,kind:'config',date:new Date().toLocaleString('bn-BD'),config:curConfig()});
  if(setSaves(a)){notify2('✅ সেটিংস সেভ হয়েছে: '+name);$('saveName').value='';renderSaves();closeSaves()}
 }
+function saveMeta(sv){
+ let cls='',subs='',n=0;
+ if(sv.kind==='set'&&sv.quiz&&sv.quiz.length){cls=sv.quiz[0].class_name||'';subs=[...new Set(sv.quiz.map(q=>q.subject))].join(', ');n=sv.quiz.length}
+ else if(sv.config){cls=sv.config.cls||'';const names={};BANK.forEach(q=>{if(!(q.subject_code in names))names[q.subject_code]=q.subject});
+  subs=(sv.config.subj||[]).map(c=>names[c]||c).join(', ');n=Object.values(sv.config.catWant||{}).reduce((a,v)=>a+v,0)}
+ return{cls,subs,n};
+}
 function renderSaves(){
- const el=$('saveList');const a=getSaves();
+ const el=$('saveList');if(!el)return;const a=getSaves();
+ const q=(($('saveSearch')?.value)||'').trim().toLowerCase();
  if(!a.length){el.innerHTML='<span class="muted">আপনার কোনো প্রশ্ন এখনো সেভ করা নেই। প্রশ্ন তৈরি করে সেভ করুন।</span>';return}
- el.innerHTML=a.map(sv=>`<div style="border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:9px 0">
-  <b style="font-size:16px">${esc(sv.name)}</b> <span class="muted">· ${esc(sv.date)} · ${sv.kind==='set'?'প্রশ্ন সেট ('+bn(sv.quiz.length)+'টি)':'সেটিংস'}</span>
-  <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
-   <button style="padding:8px 16px;font-size:14px" onclick="applySave(${sv.id})">${sv.kind==='set'?'▶ খুলুন':'⚙️ লোড করুন'}</button>
-   <button class="sec" style="padding:8px 16px;font-size:14px" onclick="downloadSave(${sv.id})">⬇ ডাউনলোড</button>
-   <button class="sec" style="padding:8px 16px;font-size:14px;color:#c62828;border-color:#c62828" onclick="deleteSave(${sv.id})">🗑 মুছুন</button>
+ const list=a.map((sv,i)=>({sv,idx:i,...saveMeta(sv)})).filter(x=>!q||(x.sv.name+' '+x.cls+' '+x.subs).toLowerCase().includes(q));
+ if(!list.length){el.innerHTML='<span class="muted">এই খোঁজায় কোনো সেভ করা প্রশ্ন পাওয়া যায়নি।</span>';return}
+ el.innerHTML=list.map(x=>`<div style="border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:9px 0">
+  <div style="display:flex;gap:9px;align-items:center"><span style="flex:none;width:27px;height:27px;border-radius:50%;background:#eaf6ee;color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${bn(x.idx+1)}</span><b style="font-size:16px">${esc(x.sv.name)}</b></div>
+  <div class="muted" style="margin:6px 0 2px 36px;font-size:13.5px">শ্রেণি ${bn(x.cls)} · ${esc(x.subs)} · মোট ${bn(x.n)}টি প্রশ্ন</div>
+  <div class="muted" style="margin-left:36px;font-size:12.5px">💾 সেভ: ${esc(x.sv.date)} · ${x.sv.kind==='set'?'প্রশ্ন সেট':'সেটিংস'}</div>
+  <div style="display:flex;gap:8px;margin:9px 0 0 36px;flex-wrap:wrap">
+   <button style="padding:8px 16px;font-size:14px" onclick="applySave(${x.sv.id})">${x.sv.kind==='set'?'▶ খুলুন':'⚙️ লোড করুন'}</button>
+   <button class="sec" style="padding:8px 16px;font-size:14px" onclick="downloadSave(${x.sv.id})">⬇ ডাউনলোড</button>
+   <button class="sec" style="padding:8px 16px;font-size:14px;color:#c62828;border-color:#c62828" onclick="deleteSave(${x.sv.id})">🗑 মুছুন</button>
   </div></div>`).join('');
 }
 function startQuizWith(qs){quiz=JSON.parse(JSON.stringify(qs));idx=0;answers={};checked={};startT=Date.now();
@@ -536,8 +550,15 @@ function applySave(id){
  if(sv.kind==='set'&&sv.quiz&&sv.quiz.length){startQuizWith(sv.quiz);notify2('✅ খোলা হলো: '+sv.name)}
  else notify2('✅ সেটিংস লোড হয়েছে — এখন পরীক্ষা শুরু করুন');
 }
+function poolFromConfig(c){
+ if(!c)return[];
+ const p=BANK.filter(q=>(!c.cls||q.class_name===c.cls)&&(!c.subj||!c.subj.length||c.subj.includes(q.subject_code))&&chapOk(q,c.chap||[]));
+ const cats=Object.entries(c.catWant||{}).filter(([t,v])=>v>0);
+ if(cats.length){let out=[];cats.forEach(([t,v])=>{out.push(...p.filter(q=>q.type===t).sort(()=>Math.random()-.5).slice(0,v))});return out}
+ return p.slice(0,50);
+}
 function saveText(sv){
- const qs=sv.kind==='set'?sv.quiz:pool();
+ const qs=sv.kind==='set'?sv.quiz:poolFromConfig(sv.config);
  const order=[['mcq','বহুনির্বাচনি প্রশ্ন'],['fill','শূন্যস্থান পূরণ'],['tf','সত্য / মিথ্যা'],['match','মিল করো'],['wrq_k','জ্ঞানমূলক প্রশ্ন'],['wrq_kh','অনুধাবনমূলক প্রশ্ন'],['cq','সৃজনশীল প্রশ্ন']];
  const P=paperOv||prof();const letters=['ক','খ','গ','ঘ','ঙ','চ','ছ'];let si=0,text=`${P.name?P.name+'\n':''}${P.addr?P.addr+'\n':''}${P.exam||'মডেল প্রশ্নপত্র'}\n${sv.name}\n${'='.repeat(40)}\n`;
  order.forEach(([t,title])=>{const g=qs.filter(q=>q.type===t);if(!g.length)return;
