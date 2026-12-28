@@ -297,13 +297,11 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
  <label>Google Client ID</label><input type="text" id="gClientInput" placeholder="123456789012-xxxx.apps.googleusercontent.com">
  <div class="row2"><button class="sec" onclick="document.getElementById('gOverlay').classList.remove('open')">পরে</button><button onclick="saveClientId()">সেভ করে লগইন করুন</button></div>
 </div></div>
-<div class="overlay" id="saveOverlay"><div class="sheet">
+<div class="overlay" id="saveOverlay"><div class="sheet" style="position:relative">
+ <button type="button" onclick="closeSaves()" aria-label="বন্ধ করুন" style="position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--green);border:2px solid var(--green);font-size:17px;box-shadow:none;padding:0">✕</button>
  <h3>📚 আমার প্রশ্ন</h3><p>সেভ করলে এই ব্রাউজারেই থেকে যাবে — পরে আবার খুলতে পারবেন, ইন্টারনেট/login লাগবে না।</p>
  <label style="margin-top:16px">খুঁজুন</label>
  <input type="text" id="saveSearch" placeholder="নাম, শ্রেণি বা বিষয় লিখুন…" oninput="renderSaves()">
- <label>সেভের নাম</label><input type="text" id="saveName" placeholder="যেমন: গণিত মডেল টেস্ট ১">
- <div class="row2"><button onclick="saveCurrent(true)">💾 এই প্রশ্নগুলো সেভ করুন</button></div>
- <div class="row2"><button class="sec" onclick="saveSettingsOnly()">⚙️ শুধু সেটিংস সেভ করুন</button><button class="sec" onclick="closeSaves()">বন্ধ করুন</button></div>
  <label style="margin-top:14px">আমার প্রশ্নের তালিকা</label>
  <div id="saveList"><span class="muted">লোড হচ্ছে…</span></div>
 </div></div>
@@ -507,16 +505,18 @@ function applyConfig(c){
 function openSaves(){renderSaves();$('saveOverlay').classList.add('open')}
 function closeSaves(){$('saveOverlay').classList.remove('open')}
 function saveCurrent(fromModal){
- const name=($('saveName').value||'').trim()||`প্রশ্ন সেট - ${new Date().toLocaleDateString('bn-BD')}`;
  if(!quiz||!quiz.length){notify('⚠️ আগে প্রশ্ন তৈরি করুন (বিষয় ও ক্যাটাগরি বেছে পরীক্ষা শুরু করুন)','subj');return}
+ const def=`প্রশ্ন সেট - ${new Date().toLocaleDateString('bn-BD')}`;
+ const entered=prompt('সেভের নাম দিন:',def);if(entered===null)return;
+ const name=entered.trim()||def;
  const a=getSaves();a.unshift({id:Date.now(),name,kind:'set',date:new Date().toLocaleString('bn-BD'),quiz:quiz,config:curConfig()});
- if(setSaves(a)){logEvent('save',{n:quiz.length});notify2('✅ সেভ হয়েছে: '+name);$('saveName').value='';renderSaves();if(fromModal)closeSaves()}
+ if(setSaves(a)){logEvent('save',{n:quiz.length});notify2('✅ সেভ হয়েছে: '+name);renderSaves();if(fromModal)closeSaves()}
 }
 function saveSettingsOnly(){
  if(!selected('subj').length){notify('⚠️ আগে বিষয় সিলেক্ট করুন','subj');return}
- const name=($('saveName').value||'').trim()||`সেটিংস - ${new Date().toLocaleDateString('bn-BD')}`;
+ const name=($('saveName')?.value||''||'').trim()||`সেটিংস - ${new Date().toLocaleDateString('bn-BD')}`;
  const a=getSaves();a.unshift({id:Date.now(),name,kind:'config',date:new Date().toLocaleString('bn-BD'),config:curConfig()});
- if(setSaves(a)){notify2('✅ সেটিংস সেভ হয়েছে: '+name);$('saveName').value='';renderSaves();closeSaves()}
+ if(setSaves(a)){notify2('✅ সেটিংস সেভ হয়েছে: '+name);$('saveName')?.value||''='';renderSaves();closeSaves()}
 }
 function saveMeta(sv){
  let cls='',subs='',n=0;
@@ -807,7 +807,7 @@ function renderPaper(){
  $('paper').innerHTML=html;$('paperScreen').innerHTML=html;}
 $('start').onclick=()=>startExam(false);$('paperBtn').onclick=()=>startExam(true);
 window.addEventListener('load',()=>{gInit()});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=5').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=6').catch(()=>{})}
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b)b.style.display=''});
 function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;const b=$('installBtn');if(b)b.style.display='none'}).catch(()=>{})}
