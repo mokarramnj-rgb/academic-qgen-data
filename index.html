@@ -229,7 +229,8 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
  <div class="card" id="paperScreen"></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px">
   <button onclick="saveCurrent(true)" style="flex:1">💾 এই প্রশ্নপত্র সেভ করুন</button>
-  <button class="sec" onclick="window.print()" style="flex:1">🖨️ প্রিন্ট / PDF</button>
+  <button onclick="downloadDocx()" style="flex:1">📄 DOCX</button>
+  <button class="sec" onclick="downloadPdf()" style="flex:1">🖨️ PDF</button>
   <button class="sec" onclick="exitPaper()" style="flex:1">⬅ ফিরে যান</button>
  </div>
 </div>
@@ -553,11 +554,99 @@ function saveText(sv){
   });});
  return text;
 }
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500)}
 function downloadSave(id){
  const sv=getSaves().find(x=>x.id===id);if(!sv)return;
- const blob=new Blob([saveText(sv)],{type:'text/plain;charset=utf-8'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=sv.name.replace(/[\\/:*?"<>|]/g,'')+'.txt';a.click();URL.revokeObjectURL(a.href);
+ downloadBlob(new Blob([saveText(sv)],{type:'text/plain;charset=utf-8'}),sv.name.replace(/[\\/:*?"<>|]/g,'')+'.txt');
  notify2('⬇ ডাউনলোড হচ্ছে: '+sv.name);
+}
+/* ---------- DOCX export (real .docx, editable) ---------- */
+function escXml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+const CRC32=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return x=>{let c=0xFFFFFFFF;for(let i=0;i<x.length;i++)c=t[(c^x[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+function zipStored(files){
+ const enc=new TextEncoder(),parts=[],central=[];let offset=0;
+ files.forEach(f=>{const nb=enc.encode(f.name),crc=CRC32(f.data),sz=f.data.length;
+  const lh=new Uint8Array(30),dv=new DataView(lh.buffer);
+  dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint32(14,crc,true);dv.setUint32(18,sz,true);dv.setUint32(22,sz,true);dv.setUint16(26,nb.length,true);
+  parts.push(lh,nb,f.data);
+  const ch=new Uint8Array(46),cv=new DataView(ch.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint32(16,crc,true);cv.setUint32(20,sz,true);cv.setUint16(24,sz,true);cv.setUint16(28,nb.length,true);cv.setUint32(42,offset,true);
+  central.push(ch,nb);offset+=30+nb.length+sz;});
+ const cdSize=central.reduce((a,c)=>a+c.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);
+ return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function docxBytes(){
+ const P=paperOv||prof(),OPTL=['ক','খ','গ','ঘ'],L=['ক','খ','গ','ঘ','ঙ','চ','ছ','জ'];
+ const order=[['mcq','বহুনির্বাচনি প্রশ্ন','বহুনির্বাচনি','সঠিক উত্তরটি বাছাই করো।'],['fill','শূন্যস্থান পূরণ','শূন্যস্থান পূরণ','উপযুক্ত শব্দ দিয়ে শূন্যস্থান পূরণ করো।'],['tf','সত্য / মিথ্যা','সত্য–মিথ্যা','সত্য হলে “সত্য” ও মিথ্যা হলে “মিথ্যা” লেখো।'],['match','মিল করো','মিল করো','বাম পাশের সাথে ডান পাশের অংশ মিল করো।'],['wrq_k','জ্ঞানমূলক প্রশ্ন','জ্ঞানমূলক','সংক্ষেপে উত্তর দাও।'],['wrq_kh','অনুধাবনমূলক প্রশ্ন','অনুধাবনমূলক','সংক্ষেপে ব্যাখ্যা করো।'],['cq','সৃজনশীল প্রশ্ন','সৃজনশীল','উদ্দীপক পড়ে ক, খ, গ ও ঘ প্রশ্নের উত্তর দাও।']];
+ const total=quiz.reduce((a,q)=>a+(Number(q.marks)||1),0),subs=[...new Set(quiz.map(q=>q.subject))].join(', ');
+ const mins=total>=60?180:total>=30?120:total>=15?90:60;
+ const timeStr=mins%60===0?bn(mins/60)+' ঘণ্টা':bn(Math.floor(mins/60))+' ঘণ্টা '+bn(mins%60)+' মিনিট';
+ const paras=[]; // {runs:[[text,bold,italic]],align,sz,spaceAfter}
+ const add=(runs,align,sz,after)=>paras.push({runs,align:align||'',sz:sz||22,after:after==null?6:after});
+ if(P.name)add([[P.name,1]],'center',32,2);
+ if(P.addr)add([[P.addr,0]],'center',20,2);
+ add([[P.exam||'মডেল প্রশ্নপত্র',1]],'center',30,10);
+ add([[`শ্রেণি: ${bn(quiz[0].class_name)}   বিষয়: ${subs}   সময়: ${timeStr}   পূর্ণমান: ${bn(total)}`,0]],'center',21,4);
+ add([['নাম: ______________________   রোল: ____________   শ্রেণি: ____________',0]],'center',21,10);
+ add([['নির্দেশনা',1]],'',22,2);
+ ['প্রশ্নপত্রে মোট প্রদত্ত নম্বরের বিপরীতে উত্তর দিতে হবে।','বহুনির্বাচনি প্রশ্নের একটিমাত্র উত্তর সঠিক; সঠিক উত্তরটি বাছাই করো।','প্রতিটি প্রশ্নের ডান পাশে তার নম্বর উল্লেখ করা আছে।'].forEach((t,i)=>add([ [`${bn(i+1)}. ${t}`,0]],'',21,2));
+ let si=0;const keyParas=[];
+ order.forEach(([t,title,keyTitle,hint])=>{
+  const qs=quiz.filter(q=>q.type===t);if(!qs.length)return;
+  const letter=L[si++],m=qs.map(q=>Number(q.marks)||1),sum=m.reduce((a,b)=>a+b,0);
+  const sumTxt=m.every(x=>x===m[0])?`${bn(m[0])} × ${bn(m.length)} = ${bn(sum)}`:`মোট ${bn(sum)}`;
+  add([[`${letter}. ${title}   (${sumTxt})`,1]],'',24,2);
+  add([[hint,0,1]],'',20,4);
+  qs.forEach((q,i)=>{
+   if(t==='cq'){const c=exCq(q);
+    if(c){if(c.stim)add([['উদ্দীপক: ',1],[c.stim,0]],'',22,4);
+     c.subs.forEach(s2=>add([[`${s2.l}. `,1],[`${s2.t}`,0],[`   [${bn(s2.m)}]`,0]],'',22,3));
+     add([[`মোট নম্বর: ${bn(q.marks||10)}`,0]],'right',20,8);}
+    else add([ [`${bn(i+1)}. ${q.stem}`,0],[`   [${bn(q.marks||1)}]`,0]],'',22,6);
+   }else if(t==='match'){const pairs=exMatchPairs(q);
+    if(pairs.length>=2){add([ [`${bn(i+1)}. নিচের বাম পাশের সাথে ডান পাশের মিল করো।`,0],[`   [${bn(q.marks||4)}]`,0]],'',22,4);
+     pairs.forEach((pr,j)=>add([ [`${bn(j+1)}. ${pr.term}`,0]],'',22,2));
+     pairs.forEach((pr,j)=>add([ [`${OPTL[j]}. ${pr.def}`,0]],'',22,2));}
+    else add([ [`${bn(i+1)}. ${q.stem}`,0],[`   [${bn(q.marks||4)}]`,0]],'',22,6);
+   }else{
+    add([ [`${bn(i+1)}. ${q.stem}`,0],[`   [${bn(q.marks||1)}]`,0]],'',22,3);
+    if(q.options&&q.options.length)q.options.forEach((o,j)=>add([[`   ${OPTL[j]}. ${o}`,0]],'',21,2));
+   }
+  });
+  // answer key entries (regenerated deterministically where needed)
+  if(t==='mcq')keyParas.push({h:keyTitle,items:[qs.map((q,i)=>{const ai=(q.answer_index!=null&&q.options&&q.options[q.answer_index]!=null)?q.answer_index:(q.options||[]).indexOf(q.answer_text);return `${bn(i+1)}. ${ai>=0?OPTL[ai]:'—'}`}).join('   ')]});
+  else if(t==='match')keyParas.push({h:keyTitle,items:qs.map(q=>{const pr=exMatchPairs(q);return pr.length?pr.map((x,j)=>`${bn(j+1)} → ${pr[j].term}`).join(' | '):correctText(q)})});
+  else keyParas.push({h:keyTitle,items:qs.map(q=>correctText(q)||'—')});
+ });
+ add([['উত্তরমালা',1]],'',28,8);
+ keyParas.forEach(k=>{add([[k.h,1]],'',23,3);k.items.forEach(it=>add([[it,0]],'',21,3))});
+ add([['উৎস: NCTB পাঠ্যপুস্তক ও অভীক্ষা প্রশ্ন ব্যাংক',0]],'',18,0);
+ const bodyXml=paras.map(p=>{
+  const jc=p.align?`<w:jc w:val="${p.align}"/>`:'';
+  const runs=p.runs.map(r=>{const b=r[1]?'<w:b/>':'',it=r[2]?'<w:i/>':'';
+   return `<w:r><w:rPr>${b}${it}<w:rFonts w:ascii="Hind Siliguri" w:hAnsi="Hind Siliguri" w:cs="Hind Siliguri"/><w:sz w:val="${p.sz}"/><w:szCs w:val="${p.sz}"/></w:rPr><w:t xml:space="preserve">${escXml(r[0])}</w:t></w:r>`}).join('');
+  return `<w:p><w:pPr>${jc}<w:spacing w:after="${p.after*20}"/></w:pPr>${runs}</w:p>`;}).join('');
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyXml}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Hind Siliguri" w:hAnsi="Hind Siliguri" w:cs="Hind Siliguri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+ const types=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+ const enc=new TextEncoder();
+ return zipStored([
+  {name:'[Content_Types].xml',data:enc.encode(types)},
+  {name:'_rels/.rels',data:enc.encode(rels)},
+  {name:'word/document.xml',data:enc.encode(doc)},
+  {name:'word/styles.xml',data:enc.encode(styles)}]);
+}
+function paperFileName(){const P=paperOv||prof();return ((P.exam||'মডেল প্রশ্নপত্র')+'-'+(quiz[0]?.subject||'প্রশ্নপত্র')).replace(/[\\/:*?"<>|]/g,'').trim()||'প্রশ্নপত্র'}
+function downloadDocx(){downloadBlob(docxBytes(),paperFileName()+'.docx');notify2('⬇ DOCX ডাউনলোড হচ্ছে')}
+function downloadPdf(){
+ const w=window.open('','_blank');
+ if(!w){notify('পপআপ ব্লক হয়েছে — অনুমোদন দিয়ে আবার চেষ্টা করুন');return}
+ const base=location.href.replace(/[^/]*$/,'');
+ const css=(document.querySelector('style')?.textContent||'').replaceAll("url('fonts/",`url('${base}fonts/`);
+ w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>${escXml(paperFileName())}</title><style>body{margin:0;font-family:'Noto Serif Bengali','Hind Siliguri',serif;color:#111}${css}</style></head><body>${$('paper').innerHTML||$('paperScreen').innerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
+ w.document.close();
 }
 function deleteSave(id){if(confirm('এই সেভটি মুছে ফেলবেন?')){setSaves(getSaves().filter(x=>x.id!==id));renderSaves()}}
 async function load(){
