@@ -19,7 +19,8 @@
 @font-face{font-family:'Noto Sans Bengali';src:url('fonts/NotoSansBengali-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 @font-face{font-family:'Noto Serif Bengali';src:url('fonts/NotoSerifBengali-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:'Noto Serif Bengali';src:url('fonts/NotoSerifBengali-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
-#paperScreen,#paper{font-family:'Noto Serif Bengali','Hind Siliguri',serif}
+#paperScreen,#paper{font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif}
+.ex-h1,.ex-inst,.ex-h{font-family:'Noto Serif Bengali','Hind Siliguri',serif}
 body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;line-height:1.65;background:var(--cream);color:var(--ink);padding-bottom:104px;-webkit-text-size-adjust:100%}
 /* ---------- header ---------- */
 header{background:linear-gradient(135deg,#0a5c31,#12805c 55%,#17a06e);color:#fff;padding:20px 18px 30px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
@@ -170,7 +171,7 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
  <button type="button" id="installBtn" onclick="installApp()" style="display:none;width:100%;padding:15px;font-size:16px;margin-top:12px;background:#fff;color:var(--green);border:2px solid var(--green);box-shadow:none">📲 অ্যাপটি ইনস্টল করুন</button>
  <div style="display:flex;justify-content:center;gap:26px;margin-top:28px">
   <div style="text-align:center;width:64px;flex:none"><button type="button" onclick="openFeedback()" aria-label="মতামত" style="width:52px;height:52px;border-radius:50%;background:#fff;color:var(--green);border:2px solid var(--green);font-size:22px;box-shadow:0 4px 14px rgba(93,64,13,.15);padding:0;display:flex;align-items:center;justify-content:center;margin:0 auto">💬</button><div style="font-size:11px;font-weight:700;margin-top:4px;color:var(--ink)">মতামত</div></div>
-  <div style="text-align:center;width:64px;flex:none"><a href="https://buymeacoffee.com/" target="_blank" rel="noopener" aria-label="এক কাপ কফি খাওয়ান" style="width:52px;height:52px;border-radius:50%;background:#ffd93b;color:#5b4300;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px rgba(93,64,13,.15);margin:0 auto">☕</a><div style="font-size:11px;font-weight:700;margin-top:4px;color:var(--ink)">কফি</div></div>
+  <div style="text-align:center;width:64px;flex:none"><a href="https://buymeacoffee.com/" target="_blank" rel="noopener" aria-label="এক কাপ কফি খাওয়ান" style="width:52px;height:52px;border-radius:50%;background:#ffd93b;color:#5b4300;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px rgba(93,64,13,.15);margin:0 auto">☕</a><div style="font-size:10px;font-weight:700;margin-top:4px;color:var(--ink);line-height:1.35;width:104px;margin-left:-20px;margin-right:-20px">আমাকে কফি<br>খাওয়াতে চান?</div></div>
  </div>
 </div>
 <header style="display:none"><div class="hd">
@@ -806,7 +807,7 @@ function renderPaper(){
  $('paper').innerHTML=html;$('paperScreen').innerHTML=html;}
 $('start').onclick=()=>startExam(false);$('paperBtn').onclick=()=>startExam(true);
 window.addEventListener('load',()=>{gInit()});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=3').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=4').catch(()=>{})}
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b)b.style.display=''});
 function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;const b=$('installBtn');if(b)b.style.display='none'}).catch(()=>{})}

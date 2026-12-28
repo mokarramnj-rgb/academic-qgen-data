@@ -1,6 +1,6 @@
 /* QuickTest offline cache: first load on WiFi caches everything;
    after that the app runs fully offline and downloads nothing. */
-const CACHE = 'quicktest-v3';
+const CACHE = 'quicktest-v4';
 const CORE = [
   './',
   'index.html',
@@ -27,6 +27,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.mode === 'navigate') {
+    // always fetch the latest page (no HTTP-cache staleness); fall back to cache offline
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' }).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put('index.html', copy));
+        return res;
+      }).catch(() => caches.match('index.html'))
+    );
+    return;
+  }
   const heavy = url.pathname.endsWith('data.json.gz') || url.pathname.includes('/fonts/');
   if (heavy) {
     // cache-first for the question bank and fonts (no repeated downloads)
