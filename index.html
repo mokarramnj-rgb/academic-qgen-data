@@ -531,25 +531,19 @@ function renderSaves(){
  if(!a.length){el.innerHTML='<span class="muted">আপনার কোনো প্রশ্ন এখনো সেভ করা নেই। প্রশ্ন তৈরি করে সেভ করুন।</span>';return}
  const list=a.map((sv,i)=>({sv,idx:i,...saveMeta(sv)})).filter(x=>!q||(x.sv.name+' '+x.cls+' '+x.subs).toLowerCase().includes(q));
  if(!list.length){el.innerHTML='<span class="muted">এই খোঁজায় কোনো সেভ করা প্রশ্ন পাওয়া যায়নি।</span>';return}
- el.innerHTML=list.map(x=>`<div style="border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:9px 0">
-  <div style="display:flex;gap:9px;align-items:center"><span style="flex:none;width:27px;height:27px;border-radius:50%;background:#eaf6ee;color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${bn(x.idx+1)}</span><b style="font-size:16px">${esc(x.sv.name)}</b></div>
-  <div class="muted" style="margin:6px 0 2px 36px;font-size:13.5px">শ্রেণি ${bn(x.cls)} · ${esc(x.subs)} · মোট ${bn(x.n)}টি প্রশ্ন</div>
-  <div class="muted" style="margin-left:36px;font-size:12.5px">💾 সেভ: ${esc(x.sv.date)} · ${x.sv.kind==='set'?'প্রশ্ন সেট':'সেটিংস'}</div>
-  <div style="display:flex;gap:8px;margin:9px 0 0 36px;flex-wrap:wrap">
-   <button style="padding:8px 16px;font-size:14px" onclick="applySave(${x.sv.id})">${x.sv.kind==='set'?'▶ খুলুন':'⚙️ লোড করুন'}</button>
-   <button class="sec" style="padding:8px 16px;font-size:14px" onclick="downloadSave(${x.sv.id})">⬇ ডাউনলোড</button>
-   <button class="sec" style="padding:8px 16px;font-size:14px;color:#c62828;border-color:#c62828" onclick="deleteSave(${x.sv.id})">🗑 মুছুন</button>
+ el.innerHTML=list.map(x=>`<div style="border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0">
+  <div style="display:flex;align-items:center;gap:9px">
+   <span style="flex:none;width:26px;height:26px;border-radius:50%;background:#eaf6ee;color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${bn(x.idx+1)}</span>
+   <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px">${esc(x.sv.name)}</b>
+   <button type="button" onclick="toggleDl(${x.sv.id})" title="ডাউনলোড" aria-label="ডাউনলোড" style="flex:none;width:34px;height:34px;border-radius:50%;background:#eaf6ee;color:var(--green);border:1.5px solid var(--green);font-size:15px;padding:0;box-shadow:none">⬇</button>
+   <button type="button" onclick="deleteSave(${x.sv.id})" title="মুছে ফেলুন" aria-label="মুছে ফেলুন" style="flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:#c62828;border:1.5px solid #c62828;font-size:15px;padding:0;box-shadow:none">🗑</button>
+  </div>
+  <div class="muted" style="margin:3px 0 0 35px;font-size:13px">শ্রেণি ${bn(x.cls)} · ${esc(x.subs)} · মোট ${bn(x.n)}টি · 💾 ${esc(x.sv.date)}</div>
+  <div id="dlm${x.sv.id}" style="display:none;gap:8px;margin:8px 0 0 35px;flex-wrap:wrap">
+   <button type="button" onclick="dlSaved(${x.sv.id},'docx')" style="padding:8px 16px;font-size:14px">📄 DOCX</button>
+   <button type="button" class="sec" onclick="dlSaved(${x.sv.id},'pdf')" style="padding:8px 16px;font-size:14px">🖨️ PDF</button>
   </div></div>`).join('');
-}
-function startQuizWith(qs){quiz=JSON.parse(JSON.stringify(qs));idx=0;answers={};checked={};startT=Date.now();
- $('home').style.display='none';$('result').style.display='none';$('sticky').style.display='none';icons(false);$('saveOverlay').classList.remove('open');
- $('quiz').style.display='';window.scrollTo(0,0);clearInterval(timerInt);timerInt=setInterval(tick,1000);renderQ();}
-function applySave(id){
- const sv=getSaves().find(x=>x.id===id);if(!sv)return;
- if(sv.config)applyConfig(sv.config);
- closeSaves();
- if(sv.kind==='set'&&sv.quiz&&sv.quiz.length){startQuizWith(sv.quiz);notify2('✅ খোলা হলো: '+sv.name)}
- else notify2('✅ সেটিংস লোড হয়েছে — এখন পরীক্ষা শুরু করুন');
+
 }
 function poolFromConfig(c){
  if(!c)return[];
@@ -662,14 +656,26 @@ function docxBytes(){
 }
 function paperFileName(){const P=paperOv||prof();return ((P.exam||'মডেল প্রশ্নপত্র')+'-'+(quiz[0]?.subject||'প্রশ্নপত্র')).replace(/[\\/:*?"<>|]/g,'').trim()||'প্রশ্নপত্র'}
 function downloadDocx(){downloadBlob(docxBytes(),paperFileName()+'.docx');notify2('⬇ DOCX ডাউনলোড হচ্ছে')}
-function downloadPdf(){
+function toggleDl(id){document.querySelectorAll('[id^="dlm"]').forEach(m=>{if(m.id!=='dlm'+id)m.style.display='none'});const m=$('dlm'+id);if(m)m.style.display=m.style.display==='none'?'flex':'none'}
+function withQuiz(qs,P,fn){const oq=quiz,op=paperOv;quiz=qs;paperOv=P;try{return fn()}finally{quiz=oq;paperOv=op}}
+function printHtml(html,title){
  const w=window.open('','_blank');
  if(!w){notify('পপআপ ব্লক হয়েছে — অনুমোদন দিয়ে আবার চেষ্টা করুন');return}
  const base=location.href.replace(/[^/]*$/,'');
  const css=(document.querySelector('style')?.textContent||'').replaceAll("url('fonts/",`url('${base}fonts/`);
- w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>${escXml(paperFileName())}</title><style>body{margin:0;font-family:'Noto Serif Bengali','Hind Siliguri',serif;color:#111}${css}</style></head><body>${$('paper').innerHTML||$('paperScreen').innerHTML}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
+ w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>${escXml(title||'প্রশ্নপত্র')}</title><style>body{margin:0;font-family:'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#111}${css}</style></head><body>${html}<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`);
  w.document.close();
 }
+function dlSaved(id,fmt){
+ const sv=getSaves().find(x=>x.id===id);if(!sv)return;
+ const qs=sv.kind==='set'?sv.quiz:poolFromConfig(sv.config);
+ if(!qs||!qs.length){notify2('⚠️ ডাউনলোডের জন্য কোনো প্রশ্ন নেই');return}
+ const P=(sv.config&&sv.config.profile)||prof();
+ const fname=(sv.name||'প্রশ্নপত্র').replace(/[\/:*?"<>|]/g,'').trim()||'প্রশ্নপত্র';
+ if(fmt==='docx'){downloadBlob(withQuiz(qs,P,()=>docxBytes()),fname+'.docx');notify2('⬇ DOCX ডাউনলোড হচ্ছে')}
+ else{const html=withQuiz(qs,P,()=>{renderPaper();return $('paper').innerHTML});printHtml(html,fname)}
+}
+function downloadPdf(){printHtml($('paper').innerHTML||$('paperScreen').innerHTML,paperFileName())}
 function deleteSave(id){if(confirm('এই সেভটি মুছে ফেলবেন?')){setSaves(getSaves().filter(x=>x.id!==id));renderSaves()}}
 async function load(){
  try{const res=await fetch('data.json.gz');const buf=await res.arrayBuffer();
@@ -807,7 +813,7 @@ function renderPaper(){
  $('paper').innerHTML=html;$('paperScreen').innerHTML=html;}
 $('start').onclick=()=>startExam(false);$('paperBtn').onclick=()=>startExam(true);
 window.addEventListener('load',()=>{gInit()});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=6').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=7').catch(()=>{})}
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b)b.style.display=''});
 function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;const b=$('installBtn');if(b)b.style.display='none'}).catch(()=>{})}

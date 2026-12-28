@@ -1,6 +1,6 @@
 /* QuickTest offline cache: first load on WiFi caches everything;
    after that the app runs fully offline and downloads nothing. */
-const CACHE = 'quicktest-v6';
+const CACHE = 'quicktest-v7';
 const CORE = [
   './',
   'index.html',
