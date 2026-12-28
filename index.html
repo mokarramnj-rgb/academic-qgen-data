@@ -171,7 +171,7 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
  <button type="button" id="installBtn" onclick="installApp()" style="display:none;width:100%;padding:15px;font-size:16px;margin-top:12px;background:#fff;color:var(--green);border:2px solid var(--green);box-shadow:none">📲 অ্যাপটি ইনস্টল করুন</button>
  <div style="display:flex;justify-content:center;gap:26px;margin-top:28px">
   <div style="text-align:center;width:64px;flex:none"><button type="button" onclick="openFeedback()" aria-label="মতামত" style="width:52px;height:52px;border-radius:50%;background:#fff;color:var(--green);border:2px solid var(--green);font-size:22px;box-shadow:0 4px 14px rgba(93,64,13,.15);padding:0;display:flex;align-items:center;justify-content:center;margin:0 auto">💬</button><div style="font-size:11px;font-weight:700;margin-top:4px;color:var(--ink)">মতামত</div></div>
-  <div style="text-align:center;width:64px;flex:none"><a href="https://buymeacoffee.com/" target="_blank" rel="noopener" aria-label="এক কাপ কফি খাওয়ান" style="width:52px;height:52px;border-radius:50%;background:#ffd93b;color:#5b4300;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px rgba(93,64,13,.15);margin:0 auto">☕</a><div style="font-size:10px;font-weight:700;margin-top:4px;color:var(--ink);line-height:1.35;width:104px;margin-left:-20px;margin-right:-20px">আমাকে কফি<br>খাওয়াতে চান?</div></div>
+  <div style="text-align:center;width:64px;flex:none"><button type="button" onclick="openCoffeeQr()" aria-label="আমাকে কফি খাওয়াতে চান?" title="আমাকে কফি খাওয়াতে চান?" style="width:52px;height:52px;border-radius:50%;background:#ffd93b;color:#5b4300;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(93,64,13,.15);margin:0 auto;padding:0;border:0">☕</button><div style="font-size:10px;font-weight:700;margin-top:4px;color:var(--ink);line-height:1.35;width:104px;margin-left:-20px;margin-right:-20px">আমাকে কফি<br>খাওয়াতে চান?</div></div>
  </div>
 </div>
 <header style="display:none"><div class="hd">
@@ -241,6 +241,15 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
 
 
 
+<div class="overlay" id="coffeeOverlay"><div class="sheet" style="position:relative;text-align:center;max-width:520px;padding-top:18px">
+ <button type="button" onclick="closeCoffeeQr()" aria-label="বন্ধ করুন" style="position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--green);border:2px solid var(--green);font-size:17px;box-shadow:none;padding:0">✕</button>
+ <h3 style="text-align:center;font-size:23px;margin-bottom:12px">বাংলা কিউআর</h3>
+ <img src="coffee-qr.jpg" alt="বাংলা কিউআর কোড" style="width:100%;height:auto;border-radius:10px;display:block">
+ <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+  <button type="button" class="sec" onclick="closeCoffeeQr()" style="padding:10px 18px;font-size:14.5px">⬅ ব্যাক</button>
+  <button type="button" class="sec" onclick="closeCoffeeQr();goHome()" style="padding:10px 18px;font-size:14.5px">🏠 হোম</button>
+ </div>
+</div></div>
 <div class="overlay" id="welcomeOverlay"><div class="sheet" style="text-align:center">
  <div style="width:72px;height:72px;margin:4px auto 10px;border-radius:22px;background:#fff;border:2px solid #f0e8d8;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17l-1 3z" fill="#0b6b3a"/><path d="M14.5 7.5l3 3" stroke="#ffb020" stroke-width="2.2" stroke-linecap="round"/></svg></div>
  <h3 style="text-align:center">অভীক্ষায় স্বাগতম!</h3>
@@ -328,6 +337,8 @@ function gInit(){
   }});
 }
 function notify2(msg){const t=$('toast');t.style.background='#0b6b3a';t.textContent=msg;t.style.display='block';clearTimeout(window._toastT);window._toastT=setTimeout(()=>{t.style.display='none';t.style.background='#c62828'},2600);}
+function openCoffeeQr(){$('coffeeOverlay').classList.add('open')}
+function closeCoffeeQr(){$('coffeeOverlay').classList.remove('open')}
 function openFeedback(){if(gUser){$('fbName').value=gUser.name||'';$('fbEmail').value=gUser.email||''}$('fbOverlay').classList.add('open')}
 function closeFb(){$('fbOverlay').classList.remove('open')}
 function sendFb(){
