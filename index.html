@@ -516,7 +516,7 @@ function saveSettingsOnly(){
  if(!selected('subj').length){notify('⚠️ আগে বিষয় সিলেক্ট করুন','subj');return}
  const name=($('saveName')?.value||''||'').trim()||`সেটিংস - ${new Date().toLocaleDateString('bn-BD')}`;
  const a=getSaves();a.unshift({id:Date.now(),name,kind:'config',date:new Date().toLocaleString('bn-BD'),config:curConfig()});
- if(setSaves(a)){notify2('✅ সেটিংস সেভ হয়েছে: '+name);$('saveName')?.value||''='';renderSaves();closeSaves()}
+ if(setSaves(a)){notify2('✅ সেটিংস সেভ হয়েছে: '+name);renderSaves();closeSaves()}
 }
 function saveMeta(sv){
  let cls='',subs='',n=0;
