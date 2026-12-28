@@ -166,8 +166,7 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
   <p style="font-size:14.5px;line-height:1.85;margin:0">পড়ালেখা ও জ্ঞান বিতরণ কোনো পণ্য নয় — জ্ঞান বিক্রি করার জিনিস নয়, বিলিয়ে দেওয়ার জিনিস। জ্ঞান ভাগ করলে কমে না, বরং বাড়ে; একজন শিখলে সমাজই এগিয়ে যায়। তাই এই অ্যাপের প্রতিটি প্রশ্নপত্র ও পরীক্ষা সম্পূর্ণ বিনামূল্যে — কারো অর্থনৈতিক লাভের উদ্দেশ্যে নয়, শুধু শিক্ষার্থীদের কল্যাণে।</p>
  </div>
 
- <button type="button" id="fpPaper" style="width:100%;padding:18px;font-size:19px;margin-top:20px">🖨️ প্রশ্নপত্র তৈরি করুন</button>
- <button type="button" id="fpExam" class="sec" style="width:100%;padding:18px;font-size:19px;margin-top:12px">▶ পরীক্ষা দিন</button>
+ <button type="button" id="fpEnter" style="width:100%;padding:19px;font-size:20px;margin-top:22px">প্রশ্ন হাব এ প্রবেশ করি</button>
  <button type="button" id="installBtn" onclick="installApp()" style="display:none;width:100%;padding:15px;font-size:16px;margin-top:12px;background:#fff;color:var(--green);border:2px solid var(--green);box-shadow:none">📲 অ্যাপটি ইনস্টল করুন</button>
  <div style="display:flex;justify-content:center;gap:26px;margin-top:28px">
   <div style="text-align:center;width:64px;flex:none"><button type="button" onclick="openFeedback()" aria-label="মতামত" style="width:52px;height:52px;border-radius:50%;background:#fff;color:var(--green);border:2px solid var(--green);font-size:22px;box-shadow:0 4px 14px rgba(93,64,13,.15);padding:0;display:flex;align-items:center;justify-content:center;margin:0 auto">💬</button><div style="font-size:11px;font-weight:700;margin-top:4px;color:var(--ink)">মতামত</div></div>
@@ -457,8 +456,7 @@ function initFront(){
  const u=getUser();if($('frontUser'))$('frontUser').value=u;fpGreet();
  if($('frontUser'))$('frontUser').addEventListener('input',saveUser);
  if($('frontInst')){$('frontInst').value=$('profName')?.value||'';$('frontInst').addEventListener('input',e=>{if($('profName')){$('profName').value=e.target.value;saveProf()}})}
- if($('fpPaper'))$('fpPaper').onclick=()=>enterApp('paper');
- if($('fpExam'))$('fpExam').onclick=()=>enterApp('exam');
+ if($('fpEnter'))$('fpEnter').onclick=()=>enterApp('home');
 }
 function icons(v){document.querySelectorAll('.fixicon').forEach(el=>el.classList.toggle('iconhide',!v))}
 function goFront(){stopT();$('paperScreenWrap').style.display='none';$('quiz').style.display='none';$('result').style.display='none';$('home').style.display='none';document.querySelector('header').style.display='none';$('sticky').style.display='none';$('frontPage').style.display='';window.scrollTo(0,0);fpGreet()}
