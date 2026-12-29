@@ -190,6 +190,15 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
   <label class="lbl"><span class="step">১</span> শ্রেণি বাছুন</label>
   <select id="cls"></select>
 
+  <div id="grpWrap" style="display:none;margin-top:14px">
+   <label class="lbl" style="margin-top:0"><span class="step">২ক</span> গ্রুপ বাছুন</label>
+   <select id="grp">
+    <option value="science" selected>বিজ্ঞান</option>
+    <option value="humanities">মানবিক</option>
+    <option value="business">ব্যবসায় শিক্ষা</option>
+   </select>
+  </div>
+
   <label class="lbl"><span class="step">২</span> বিষয় বাছুন <span class="hint">(একাধিক চলবে · অন্তত একটি আবশ্যক)</span></label>
   <div id="subj" class="subj-grid"></div>
 
@@ -384,12 +393,18 @@ function chips(id,vals,labels,keep){
  vals.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip'+((prev&&prev.has(v))?' on':'');b.dataset.v=v;b.textContent=labels[v]||v;
   b.onclick=()=>{b.classList.toggle('on');updateAfter()};el.appendChild(b)});}
 function hueOf(code){let h=0;for(const ch of code)h=(h*31+ch.charCodeAt(0))%360;return h}
+const GRP_COMMON=['ban','ban9','ban10','eng','math','math9','math10','ict','ict9','isl','hin','chr','bud','bgs'];
+const GRP_GROUPS={science:['phy','che','chem10','bio','bio10','hmath'],humanities:['civics','geo','econ'],business:['accounting','finance','marketing','entre']};
+function selGrp(){return $('grp')?.value||'science'}
+function updateGrp(){const c=selCls(),w=$('grpWrap');if(w)w.style.display=(c==='9'||c==='10')?'':'none'}
 function subjCards(keep){
  const c=selCls();const el=$('subj');
  const prev=keep?new Set(selected('subj')):null;el.innerHTML='';
  const codes=[];const names={};
  BANK.filter(q=>q.class_name===c).forEach(q=>{if(!names[q.subject_code]){names[q.subject_code]=q.subject;codes.push(q.subject_code)}});
- codes.forEach(code=>{const b=document.createElement('button');b.type='button';
+ const _grp=(c==='9'||c==='10')?selGrp():null;
+ const _allowed=_grp?new Set([...GRP_COMMON,...GRP_GROUPS[_grp]]):null;
+ const _codes=_allowed?codes.filter(cd=>_allowed.has(cd)):codes;_codes.forEach(code=>{const b=document.createElement('button');b.type='button';
   b.className='subj-card'+((prev&&prev.has(code))?' on':'');b.dataset.v=code;
   b.innerHTML=`<b><span class="dotc" style="background:hsl(${hueOf(code)} 65% 48%)"></span>${esc(names[code])}</b>`;
   b.onclick=()=>{b.classList.toggle('on');fillChap();updatePoolInfo()};el.appendChild(b)});}
@@ -503,10 +518,11 @@ function sumStats(from){const ev=getLog().filter(e=>e.t>=from);const ex=ev.filte
 function updateSummaryCard(){renderMeActivity();renderMeSummary();}
 function openSummary(){openMe()}
 function closeSummary(){$('meOverlay').classList.remove('open')}
-function curConfig(){return{cls:selCls(),subj:selected('subj'),chap:selected('chap'),catWant:{...catWant},instant:$('instant').checked,profile:prof()}}
+function curConfig(){return{cls:selCls(),grp:selGrp(),subj:selected('subj'),chap:selected('chap'),catWant:{...catWant},instant:$('instant').checked,profile:prof()}}
 function applyConfig(c){
  if(c.cls){$('cls').value=c.cls}
- subjCards(false);
+ if(c.grp&&$('grp'))$('grp').value=c.grp;
+ updateGrp();subjCards(false);
  document.querySelectorAll('#subj .subj-card').forEach(el=>el.classList.toggle('on',(c.subj||[]).includes(el.dataset.v)));
  fillChap(false);
  document.querySelectorAll('#chap .chip').forEach(el=>el.classList.toggle('on',(c.chap||[]).includes(el.dataset.v)));
@@ -693,7 +709,9 @@ async function load(){
   const text=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();BANK=JSON.parse(text);}
  catch(e){BANK=await (await fetch('data.json')).json();}
  $('cls').innerHTML=uniq(BANK.map(q=>q.class_name)).sort((a,b)=>a-b).map(c=>`<option value="${c}"${c==='3'?' selected':''}>শ্রেণি ${bn(c)}</option>`).join('');
- $('cls').onchange=()=>{subjCards(false);fillChapReset();updatePoolInfo()};
+ $('cls').onchange=()=>{updateGrp();subjCards(false);fillChapReset();updatePoolInfo()};
+ if($('grp'))$('grp').onchange=()=>{subjCards(false);fillChapReset();updatePoolInfo()};
+ updateGrp();
  subjCards(false);fillChap();updatePoolInfo();
  loadProf();document.querySelectorAll('.prof-in').forEach(el=>el.addEventListener('input',saveProf));updateSummaryCard();initFront();syncMeFields();maybeShowWelcome();
 }
