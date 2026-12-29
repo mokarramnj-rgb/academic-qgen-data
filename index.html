@@ -94,6 +94,8 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
 #paper{padding:10px 6px}
 @media(min-width:700px){#paperScreen{padding:44px 50px 54px}#paper{padding:28px 30px}}
 .ex-h1{text-align:center;font-size:26px;margin:2px 0 8px}
+.iconhide{display:none!important}
+#resumeIcon:hover{opacity:1}
 .ex-inst{text-align:center;font-size:24px;font-weight:800;margin:0 0 2px;letter-spacing:.3px}
 .ex-inst-addr{text-align:center;font-size:14px;color:#444;margin:0 0 4px}
 .ex-meta{text-align:center;font-size:16px;line-height:1.7;padding-bottom:6px}
@@ -261,6 +263,7 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
   <button type="button" class="sec" onclick="closeCoffeeQr();goHome()" style="padding:10px 18px;font-size:14.5px">🏠 হোম</button>
  </div>
 </div></div>
+<button type="button" id="resumeIcon" onclick="resumeDraft()" aria-label="অসমাপ্ত পরীক্ষা চালিয়ে যান" title="অসমাপ্ত পরীক্ষা চালিয়ে যান" style="display:none;position:fixed;left:14px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#fff;color:var(--green);border:2px solid var(--green);font-size:22px;box-shadow:0 4px 14px rgba(93,64,13,.15);z-index:65;padding:0;opacity:.78">📝<span id="resumeBadge" style="position:absolute;top:-6px;right:-6px;background:#c62828;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 6px">0/0</span></button>
 <div class="overlay" id="welcomeOverlay"><div class="sheet" style="text-align:center">
  <div style="width:72px;height:72px;margin:4px auto 10px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label="অভীক্ষা"><defs><linearGradient id="lgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6b3a"/><stop offset="1" stop-color="#17a06e"/></linearGradient></defs><rect x="2" y="2" width="96" height="96" rx="24" fill="url(#lgC)"/><g transform="rotate(-4 50 50)"><rect x="27" y="14" width="46" height="72" rx="6" fill="#ffffff"/><path d="M62 14 h5 a6 6 0 0 1 6 6 v6 z" fill="#dfe9df"/><text x="50" y="57" text-anchor="middle" font-size="35" font-weight="700" fill="#0b6b3a" font-family="'Hind Siliguri','Noto Sans Bengali',sans-serif">অ</text><rect x="36" y="64" width="28" height="3.6" rx="1.8" fill="#c9dbcb"/><rect x="36" y="71" width="21" height="3.6" rx="1.8" fill="#c9dbcb"/></g><circle cx="69" cy="75" r="12" fill="#ffb020" stroke="#ffffff" stroke-width="2.5"/><path d="M63.5 75.5 l4 4 l7.5 -8.5" fill="none" stroke="#5b4300" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <h3 style="text-align:center">অভীক্ষায় স্বাগতম!</h3>
@@ -453,7 +456,7 @@ function refreshActionBtns(){const ready=selected('subj').length>0&&Object.value
 function updatePoolInfo(){renderCatRows();
  const cats=Object.values(catWant).reduce((a,v)=>a+v,0);
  const totEl=$('catTotal');
- if(totEl){ if(cats>0){ const p=basePool(); const taken=Object.entries(catWant).reduce((a,[t,v])=>a+Math.min(v,p.filter(q=>q.type===t).length),0); totEl.textContent=`মোট প্রশ্ন: ${bn(taken)}টি`; } else { totEl.textContent='মোট প্রশ্ন: —'; } }refreshActionBtns();}
+ if(totEl){ if(cats>0){ const p=basePool(); const taken=Object.entries(catWant).reduce((a,[t,v])=>a+Math.min(v,p.filter(q=>q.type===t).length),0); totEl.textContent=`মোট প্রশ্ন: ${bn(taken)}টি`; } else { totEl.textContent='মোট প্রশ্ন: —'; } }refreshActionBtns();saveConfigDraft();}
 function notify(msg,targetId){
  const t=$('toast');t.textContent=msg;t.style.display='block';
  const el=$(targetId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='3px solid #dc2626';el.style.borderRadius='12px';setTimeout(()=>{el.style.outline=''},2200);}
@@ -488,6 +491,15 @@ function initFront(){
  if($('frontInst')){$('frontInst').value=$('profName')?.value||'';$('frontInst').addEventListener('input',e=>{if($('profName')){$('profName').value=e.target.value;saveProf()}})}
  if($('fpEnter'))$('fpEnter').onclick=()=>enterApp('home');
 }
+let elapsedBase=0,runStart=0;
+function elapsedNow(){return Math.floor(elapsedBase+(Date.now()-runStart)/1000)}
+function getDraft(){try{const d=JSON.parse(localStorage.getItem('qt_draft')||'null');if(!d||d.v!==1||Date.now()-d.t>864e5)return null;return d}catch(e){return null}}
+function saveDraft(){if(!quiz||!quiz.length||runStart===0)return;const el=elapsedNow();try{localStorage.setItem('qt_draft',JSON.stringify({v:1,t:Date.now(),quiz,idx,answers,checked,elapsed:el}))}catch(e){}elapsedBase=el;runStart=Date.now();refreshResumeIcon()}
+function clearDraft(){try{localStorage.removeItem('qt_draft')}catch(e){}refreshResumeIcon()}
+function refreshResumeIcon(){const d=getDraft(),el=$('resumeIcon');if(!el)return;const onFront=$('frontPage').style.display!=='none',onHome=$('home').style.display!=='none';const show=!!d&&(onFront||onHome);el.style.display=show?'':'none';if(show&&d)$('resumeBadge').textContent=`${bn(Object.keys(d.answers||{}).length)}/${bn(d.quiz.length)}`}
+function resumeDraft(){const d=getDraft();if(!d)return;stopT();quiz=d.quiz;idx=d.idx||0;answers=d.answers||{};checked=d.checked||{};elapsedBase=d.elapsed||0;runStart=Date.now();startT=Date.now();
+ $('frontPage').style.display='none';document.querySelector('header').style.display='';$('home').style.display='none';$('result').style.display='none';$('sticky').style.display='none';$('quiz').style.display='';window.scrollTo(0,0);clearInterval(timerInt);timerInt=setInterval(tick,1000);refreshResumeIcon();renderQ();}
+function saveConfigDraft(){try{localStorage.setItem('qt_draft_config',JSON.stringify(curConfig()))}catch(e){}}
 function icons(v){document.querySelectorAll('.fixicon').forEach(el=>el.classList.toggle('iconhide',!v))}
 function goFront(){stopT();$('paperScreenWrap').style.display='none';$('quiz').style.display='none';$('result').style.display='none';$('home').style.display='none';document.querySelector('header').style.display='none';$('sticky').style.display='none';$('frontPage').style.display='';window.scrollTo(0,0);fpGreet()}
 function goHome(){goFront()}
@@ -715,7 +727,7 @@ async function load(){
  if($('grp'))$('grp').onchange=()=>{subjCards(false);fillChapReset();updatePoolInfo()};
  updateGrp();
  subjCards(false);fillChap();updatePoolInfo();
- loadProf();document.querySelectorAll('.prof-in').forEach(el=>el.addEventListener('input',saveProf));updateSummaryCard();initFront();syncMeFields();maybeShowWelcome();
+ loadProf();document.querySelectorAll('.prof-in').forEach(el=>el.addEventListener('input',saveProf));updateSummaryCard();initFront();syncMeFields();maybeShowWelcome();try{const dc=JSON.parse(localStorage.getItem('qt_draft_config')||'null');if(dc)applyConfig(dc)}catch(e){}refreshResumeIcon();
 }
 function startExam(paper=false){
  if(!selected('subj').length){notify('⚠️ বিষয় ফাঁকা আছে — অন্তত একটি বিষয় সিলেক্ট করুন','subj');return}
@@ -723,17 +735,17 @@ function startExam(paper=false){
  quiz=pool();if(!quiz.length){alert('এই বিভাগে প্রশ্ন নেই');return}
  if(paper&&!prof().name)notify('💡 প্রতিষ্ঠানের নাম যোগ করতে চাইলে "আমি..." সেকশনে নামটি লিখুন');
  icons(false);
- idx=0;answers={};checked={};startT=Date.now();
+ idx=0;answers={};checked={};startT=Date.now();elapsedBase=0;runStart=Date.now();refreshResumeIcon();
  $('home').style.display='none';$('result').style.display='none';$('sticky').style.display='none';
  if(paper){paperOv=null;const pf=prof();if($('ovName')){$('ovName').value=pf.name;$('ovAddr').value=pf.addr;$('ovExam').value=pf.exam}logEvent('paper',{n:quiz.length,cls:selCls(),subj:[...new Set(quiz.map(q=>q.subject))]});renderPaper();stopT();document.querySelector('header').style.display='none';$('paperScreenWrap').style.display='';window.scrollTo(0,0);return}
  $('quiz').style.display='';window.scrollTo(0,0);clearInterval(timerInt);timerInt=setInterval(tick,1000);renderQ();}
-function tick(){let s=Math.floor((Date.now()-startT)/1000);$('timer').textContent='⏱ '+bn(Math.floor(s/60))+':'+bn(String(s%60).padStart(2,'0'))}
+function tick(){let s=elapsedNow();$('timer').textContent='⏱ '+bn(Math.floor(s/60))+':'+bn(String(s%60).padStart(2,'0'))}
 function stopT(){clearInterval(timerInt)}
 function correctText(q){return q.answer_text||(q.options?q.options[q.answer_index]:'')}
 function isCorrect(i){let q=quiz[i];if(q.options&&q.options.length)return answers[i]===q.answer_index;
  if(q.type==='tf')return String(answers[i])===String(correctText(q));
  return !!(answers[i]&&String(answers[i]).trim().length>1);}
-function renderQ(){let q=quiz[idx];
+function renderQ(){saveDraft();let q=quiz[idx];
  $('qmeta').innerHTML=`<span class="badge">${esc(q.subject)}</span><span class="badge">অধ্যায় ${bn(q.chapter)}: ${esc(q.chapter_title||'')}</span><span class="badge">প্রশ্ন ${bn(idx+1)}/${bn(quiz.length)}</span>`;
  $('prog').style.width=((idx+1)/quiz.length*100)+'%';
  $('qtext').textContent=q.stem;let o=$('opts');o.innerHTML='';$('fb').innerHTML='';
@@ -743,7 +755,7 @@ function renderQ(){let q=quiz[idx];
  else if(q.type==='tf'){['সত্য','মিথ্যা'].forEach((t,ti)=>{let b=document.createElement('button');b.className='opt'+(answers[idx]===t?' sel':'');
    if(checked[idx]&&t===correctText(q))b.classList.add('ok');if(checked[idx]&&answers[idx]===t&&t!==correctText(q))b.classList.add('bad');
    b.innerHTML=`<span class="lt">${ti?'✕':'✓'}</span><span>${t}</span>`;b.onclick=()=>{answers[idx]=t;if($('instant').checked)checked[idx]=true;renderQ()};o.appendChild(b)});}
- else{let ta=document.createElement('textarea');ta.placeholder='তোমার উত্তর লেখো…';ta.value=answers[idx]||'';ta.oninput=e=>answers[idx]=e.target.value;o.appendChild(ta);}
+ else{let ta=document.createElement('textarea');ta.placeholder='তোমার উত্তর লেখো…';ta.value=answers[idx]||'';ta.oninput=e=>{answers[idx]=e.target.value;saveDraft()};o.appendChild(ta);}
  if(checked[idx]){let ok=isCorrect(idx);$('fb').innerHTML=`<div class="card" style="background:${ok?'#dcfce7':'#fee2e2'}">${ok?'✅ সঠিক!':'❌ ভুল।'} সঠিক উত্তর: <b>${esc(correctText(q))}</b>${q.explanation?'<br>'+esc(q.explanation):''}<br><span class="muted">সূত্র: ${esc(q.source||'NCTB')}</span></div>`;}
  $('prev').disabled=idx==0;$('next').textContent=idx==quiz.length-1?'শেষ ➡':'পরের ➡';}
 $('prev').onclick=()=>{if(idx>0){idx--;renderQ()}};
@@ -752,10 +764,10 @@ $('submit').onclick=submit;
 function submit(){stopT();
  const un=quiz.filter((q,i)=>answers[i]===undefined).length;
  if(un&&!confirm(`${bn(un)}টি প্রশ্ন উত্তর দেওয়া হয়নি। তবু জমা দিতে চান?`)){timerInt=setInterval(tick,1000);return}
- let sc=quiz.filter((q,i)=>isCorrect(i)).length,pct=Math.round(sc/quiz.length*100),secs=Math.floor((Date.now()-startT)/1000);
+ let sc=quiz.filter((q,i)=>isCorrect(i)).length,pct=Math.round(sc/quiz.length*100),secs=elapsedNow();
  const C=339.3;
  const per={};quiz.forEach((q,i)=>{per[q.subject]=per[q.subject]||[0,0];per[q.subject][1]++;if(isCorrect(i))per[q.subject][0]++});
- logEvent('exam',{n:quiz.length,score:sc,secs,cls:selCls(),per});
+ logEvent('exam',{n:quiz.length,score:sc,secs,cls:selCls(),per});clearDraft();
  $('quiz').style.display='none';$('sticky').style.display='';$('result').style.display='';icons(true);
  $('result').innerHTML=`<div class="card" style="text-align:center">
   <svg width="130" height="130" viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="#eadfc8" stroke-width="12"/><circle cx="65" cy="65" r="54" fill="none" stroke="#0b6b3a" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="26" font-weight="800" fill="#1c2b21">${bn(pct)}%</text><text x="65" y="84" text-anchor="middle" font-size="12" fill="#6b7a6e">${bn(sc)}/${bn(quiz.length)} সঠিক</text></svg>
