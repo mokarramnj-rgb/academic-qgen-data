@@ -213,6 +213,9 @@ textarea{width:100%;min-height:70px;padding:12px;border:2px solid var(--line);bo
   <div class="cat-head"><span class="h-name">ক্যাটাগরি</span><span class="h-in">কয়টি নেবেন</span></div>
   <div id="catRows"><span class="muted">প্রশ্ন লোড হচ্ছে…</span></div>
   <div id="catTotal">মোট প্রশ্ন: —</div>
+  <label style="display:block;font-weight:700;font-size:14px;margin:14px 0 5px">⏱️ পরীক্ষার সময় (ঘণ্টা)</label>
+  <input type="text" id="examTime" inputmode="decimal" autocomplete="off" style="width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:14px;font-size:16px;font-family:inherit;box-sizing:border-box;background:#fffdf7" placeholder="স্বয়ংক্রিয় সময় (খালি রাখুন)">
+  <p class="muted" style="margin:6px 0 0;font-size:12.5px">খালি রাখলে মোট নম্বর অনুযায়ী সময় স্বয়ংক্রিয় বসবে। যেমন: ২ বা ১.৫</p>
 
   <label style="display:flex;gap:9px;align-items:center;margin-top:16px;font-size:15px;font-weight:600"><input type="checkbox" id="instant" checked style="width:20px;height:20px;accent-color:var(--green)"> সাথে সাথে উত্তর দেখাও (Practice mode)</label>
  </div>
@@ -456,7 +459,7 @@ function refreshActionBtns(){const ready=selected('subj').length>0&&Object.value
 function updatePoolInfo(){renderCatRows();
  const cats=Object.values(catWant).reduce((a,v)=>a+v,0);
  const totEl=$('catTotal');
- if(totEl){ if(cats>0){ const p=basePool(); const taken=Object.entries(catWant).reduce((a,[t,v])=>a+Math.min(v,p.filter(q=>q.type===t).length),0); totEl.textContent=`মোট প্রশ্ন: ${bn(taken)}টি`; } else { totEl.textContent='মোট প্রশ্ন: —'; } }refreshActionBtns();saveConfigDraft();}
+ if(totEl){ if(cats>0){ const p=basePool(); const taken=Object.entries(catWant).reduce((a,[t,v])=>a+Math.min(v,p.filter(q=>q.type===t).length),0); totEl.textContent=`মোট প্রশ্ন: ${bn(taken)}টি`; } else { totEl.textContent='মোট প্রশ্ন: —'; } }refreshActionBtns();{const _et=$('examTime');if(_et){const w={mcq:1,fill:1,tf:1,match:4,wrq_k:1,wrq_kh:2,cq:10};const tm=Object.entries(catWant).reduce((a,[t,v])=>a+(w[t]||1)*v,0);_et.placeholder=tm?('স্বয়ংক্রিয়: '+autoTimeStr(tm)+' (খালি রাখুন)'):'স্বয়ংক্রিয় সময় (খালি রাখুন)'}}saveConfigDraft();}
 function notify(msg,targetId){
  const t=$('toast');t.textContent=msg;t.style.display='block';
  const el=$(targetId);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='3px solid #dc2626';el.style.borderRadius='12px';setTimeout(()=>{el.style.outline=''},2200);}
@@ -532,10 +535,11 @@ function sumStats(from){const ev=getLog().filter(e=>e.t>=from);const ex=ev.filte
 function updateSummaryCard(){renderMeActivity();renderMeSummary();}
 function openSummary(){openMe()}
 function closeSummary(){$('meOverlay').classList.remove('open')}
-function curConfig(){return{cls:selCls(),grp:selGrp(),subj:selected('subj'),chap:selected('chap'),catWant:{...catWant},instant:$('instant').checked,profile:prof()}}
+function curConfig(){return{cls:selCls(),grp:selGrp(),subj:selected('subj'),chap:selected('chap'),catWant:{...catWant},instant:$('instant').checked,examTime:($('examTime')?.value||''),profile:prof()}}
 function applyConfig(c){
  if(c.cls){$('cls').value=c.cls}
  if(c.grp&&$('grp'))$('grp').value=c.grp;
+ if(c.examTime!==undefined&&$('examTime'))$('examTime').value=c.examTime;
  updateGrp();subjCards(false);
  document.querySelectorAll('#subj .subj-card').forEach(el=>el.classList.toggle('on',(c.subj||[]).includes(el.dataset.v)));
  fillChap(false);
@@ -637,8 +641,7 @@ function docxBytes(){
  const P=paperOv||prof(),OPTL=['ক','খ','গ','ঘ'],L=['ক','খ','গ','ঘ','ঙ','চ','ছ','জ'];
  const order=[['mcq','বহুনির্বাচনি প্রশ্ন','বহুনির্বাচনি','সঠিক উত্তরটি বাছাই করো।'],['fill','শূন্যস্থান পূরণ','শূন্যস্থান পূরণ','উপযুক্ত শব্দ দিয়ে শূন্যস্থান পূরণ করো।'],['tf','সত্য / মিথ্যা','সত্য–মিথ্যা','সত্য হলে “সত্য” ও মিথ্যা হলে “মিথ্যা” লেখো।'],['match','মিল করো','মিল করো','বাম পাশের সাথে ডান পাশের অংশ মিল করো।'],['wrq_k','জ্ঞানমূলক প্রশ্ন','জ্ঞানমূলক','সংক্ষেপে উত্তর দাও।'],['wrq_kh','অনুধাবনমূলক প্রশ্ন','অনুধাবনমূলক','সংক্ষেপে ব্যাখ্যা করো।'],['cq','সৃজনশীল প্রশ্ন','সৃজনশীল','উদ্দীপক পড়ে ক, খ, গ ও ঘ প্রশ্নের উত্তর দাও।']];
  const total=quiz.reduce((a,q)=>a+(Number(q.marks)||1),0),subs=[...new Set(quiz.map(q=>q.subject))].join(', ');
- const mins=total>=60?180:total>=30?120:total>=15?90:60;
- const timeStr=mins%60===0?bn(mins/60)+' ঘণ্টা':bn(Math.floor(mins/60))+' ঘণ্টা '+bn(mins%60)+' মিনিট';
+ const timeStr=examTimeStr(total);
  const paras=[]; // {runs:[[text,bold,italic]],align,sz,spaceAfter}
  const add=(runs,align,sz,after)=>paras.push({runs,align:align||'',sz:sz||22,after:after==null?6:after});
  if(P.name)add([[P.name,1]],'center',32,2);
@@ -727,7 +730,7 @@ async function load(){
  if($('grp'))$('grp').onchange=()=>{subjCards(false);fillChapReset();updatePoolInfo()};
  updateGrp();
  subjCards(false);fillChap();updatePoolInfo();
- loadProf();document.querySelectorAll('.prof-in').forEach(el=>el.addEventListener('input',saveProf));updateSummaryCard();initFront();syncMeFields();maybeShowWelcome();try{const dc=JSON.parse(localStorage.getItem('qt_draft_config')||'null');if(dc)applyConfig(dc)}catch(e){}refreshResumeIcon();
+ loadProf();document.querySelectorAll('.prof-in').forEach(el=>el.addEventListener('input',saveProf));updateSummaryCard();initFront();syncMeFields();maybeShowWelcome();try{const dc=JSON.parse(localStorage.getItem('qt_draft_config')||'null');if(dc)applyConfig(dc)}catch(e){}refreshResumeIcon();if($('examTime'))$('examTime').addEventListener('input',saveConfigDraft);
 }
 function startExam(paper=false){
  if(!selected('subj').length){notify('⚠️ বিষয় ফাঁকা আছে — অন্তত একটি বিষয় সিলেক্ট করুন','subj');return}
@@ -780,6 +783,8 @@ function submit(){stopT();
 function exitPaper(){$('paperScreenWrap').style.display='none';document.querySelector('header').style.display='';$('sticky').style.display='';$('home').style.display='';icons(true);window.scrollTo(0,0)}
 let paperOv=null;
 function applyOv(){paperOv={name:($('ovName')?.value||'').trim(),addr:($('ovAddr')?.value||'').trim(),exam:($('ovExam')?.value||'').trim()};renderPaper();notify2('✅ হেডার আপডেট হয়েছে (শুধু এই প্রশ্নপত্রে)')}
+function autoTimeStr(total){const mins=total>=60?180:total>=30?120:total>=15?90:60;if(mins<60)return bn(mins)+' মিনিট';return mins%60===0?bn(mins/60)+' ঘণ্টা':bn(Math.floor(mins/60))+' ঘণ্টা '+bn(mins%60)+' মিনিট'}
+function examTimeStr(total){const v=parseFloat($('examTime')?.value);if(v>0){const mins=Math.round(v*60);if(mins<60)return bn(mins)+' মিনিট';return mins%60===0?bn(mins/60)+' ঘণ্টা':bn(Math.floor(mins/60))+' ঘণ্টা '+bn(mins%60)+' মিনিট'}return autoTimeStr(total)}
 function exMarkSum(qs){const m=qs.map(q=>Number(q.marks)||1),sum=m.reduce((a,b)=>a+b,0);return m.every(x=>x===m[0])?`${bn(m[0])}×${bn(m.length)}=${bn(sum)}`:`মোট ${bn(sum)}`}
 function exCq(q){
  if(q.subquestions&&q.subquestions.length)return {stim:String(q.stimulus||'').trim(),subs:q.subquestions.map(s=>({l:s.label||'',t:s.text||'',m:Number(s.marks)||1}))};
@@ -800,8 +805,7 @@ function renderPaper(){
  const L=['ক','খ','গ','ঘ','ঙ','চ','ছ','জ'];
  const total=quiz.reduce((a,q)=>a+(Number(q.marks)||1),0);
  const subs=[...new Set(quiz.map(q=>q.subject))].join(', ');
- const mins=total>=60?180:total>=30?120:total>=15?90:60;
- const timeStr=mins%60===0?bn(mins/60)+' ঘণ্টা':bn(Math.floor(mins/60))+' ঘণ্টা '+bn(mins%60)+' মিনিট';
+ const timeStr=examTimeStr(total);
  let body='',key='',si=0;
  order.forEach(([t,title,keyTitle,hint])=>{
   const qs=quiz.filter(q=>q.type===t);if(!qs.length)return;
